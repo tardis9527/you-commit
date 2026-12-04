@@ -3,6 +3,7 @@ import { ConfigManager, SecretManager } from './config';
 import { BuiltinService, onQuotaUpdate } from './services';
 import { generateMessage, openSettings, configureProvider } from './commands';
 import { getOutputChannel, log } from './utils';
+import { registerGitHistory } from './gitHistory';
 
 const SHOP_URL = 'https://pay.ldxp.cn/shop/FRW82VJ7';
 
@@ -10,6 +11,7 @@ let statusBarItem: vscode.StatusBarItem;
 
 export function activate(context: vscode.ExtensionContext): void {
   log('YouCommit activating...');
+  registerGitHistory(context);
 
   const configManager = new ConfigManager();
   const secretManager = new SecretManager(context.secrets);

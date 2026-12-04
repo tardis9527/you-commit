@@ -23,6 +23,13 @@
 1. 在 VS Code 扩展商店搜索 **YouCommit** 安装
 2. 或下载 `.vsix` 文件，通过命令面板 `Extensions: Install from VSIX...` 安装
 
+### Git Graph 和当前行 Blame
+
+- 在源代码管理工具栏点击 Git Graph 图标，或通过命令面板运行 `YouCommit: 打开 Git Graph`。在独立标签页切换仓库与分支，查看本地已知的远程跟踪分支、Tag 和提交父子关系。点击提交查看说明和变更文件。点击文件打开 Diff，合并提交默认与第一父提交比较。
+- 在代码编辑器中移动光标，行末默认以弱化样式显示 `作者 · YYYY-MM-DD`。悬浮可查看精确时间、完整 SHA 和提交说明，或点击「在 Git Graph 中查看」。新增或修改的行显示「未提交」。
+- 在设置中搜索 `youcommit.blame.dateFormat`，选择 `date`（具体日期，默认）或 `relative`（相对时间）。用 `youcommit.blame.enabled` 可以单独关闭行尾提示。打开 VS Code 原生行尾 Blame 时，YouCommit 自动让位。
+- 两项功能均读取本地 Git 数据。未跟踪文件不显示行尾提示，二进制文件暂不支持历史文本 Diff。浅克隆只显示本地已有历史。
+
 ### 发布新版插件（维护者）
 
 每次发布都要先更新版本号，再构建和验证 VSIX，最后发布到插件市场。以下命令在项目根目录的 PowerShell 中执行。

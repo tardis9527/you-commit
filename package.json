@@ -1,8 +1,8 @@
 {
   "name": "you-commit",
   "displayName": "YouCommit - AI Commit",
-  "description": "AI-powered git commit message generator. BYOK, multi-format, customizable. 自带 AI 模型，一键生成规范的 Git Commit Message。",
-  "version": "0.2.15",
+  "description": "AI-powered git commit message generator. BYOK, multi-format, customizable. 自带 AI 模型，一键生成规范的 Git Commit Message。 Includes Git Graph and current-line blame.",
+  "version": "0.3.0",
   "publisher": "tardis9527",
   "license": "MIT",
   "icon": "resources/logo/youcommit-logo.png",
@@ -75,6 +75,12 @@
         "command": "youcommit.queryQuota",
         "title": "YouCommit: 查询剩余次数",
         "category": "YouCommit"
+      },
+      {
+        "command": "youcommit.openGitGraph",
+        "title": "打开 Git Graph",
+        "category": "YouCommit",
+        "icon": "$(git-merge)"
       }
     ],
     "menus": {
@@ -87,6 +93,11 @@
         {
           "command": "youcommit.openSettings",
           "group": "navigation@-1",
+          "when": "scmProvider == git"
+        },
+        {
+          "command": "youcommit.openGitGraph",
+          "group": "navigation@0",
           "when": "scmProvider == git"
         }
       ]
@@ -101,6 +112,26 @@
     "configuration": {
       "title": "YouCommit",
       "properties": {
+        "youcommit.blame.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "在当前光标行末显示 Git 作者及日期。已启用 VS Code 原生行内 Blame 时自动让位。"
+        },
+        "youcommit.blame.dateFormat": {
+          "type": "string",
+          "enum": [
+            "date",
+            "relative"
+          ],
+          "enumItemLabels": [
+            "具体日期",
+            "相对时间"
+          ],
+          "default": "date",
+          "scope": "resource",
+          "description": "行尾 Blame 的时间格式，例如 2026-12-04 或 3 天前。"
+        },
         "youcommit.serviceMode": {
           "type": "string",
           "enum": [

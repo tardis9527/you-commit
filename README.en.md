@@ -25,6 +25,13 @@
 1. Search for **YouCommit** in the VS Code Extensions Marketplace
 2. Or install from a `.vsix` file via Command Palette → `Extensions: Install from VSIX...`
 
+### Git Graph and Current-Line Blame
+
+- Open Git Graph from the Source Control toolbar or run `YouCommit: 打开 Git Graph` from the Command Palette. Switch repositories and branches, show remote-tracking branches, and inspect commit details and file diffs. Merge diffs compare against the first parent.
+- The active line shows a muted author and date. Hover over the annotation for the full commit message, exact time, SHA, and a link to the commit in Git Graph. Modified or inserted lines show as uncommitted.
+- Set `youcommit.blame.dateFormat` to `date` (the default, `YYYY-MM-DD`) or `relative`. Turn off the annotation with `youcommit.blame.enabled`. YouCommit yields to VS Code's built-in inline blame when it is enabled.
+- Both features use local Git history. Untracked files have no annotation, and binary file diffs are unavailable in the text diff editor.
+
 ### Configuration
 
 A setup wizard appears automatically on first install. You can also run it manually:
