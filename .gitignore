@@ -4,3 +4,6 @@ dist/
 .DS_Store
 .env
 server/dist/
+.env.production
+.env.production.*
+.deploy/

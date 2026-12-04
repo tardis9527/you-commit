@@ -9,6 +9,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
+    "migrate:prod": "node dist/database/migrate.js",
     "lint": "eslint \"{src,test}/**/*.ts\""
   },
   "dependencies": {

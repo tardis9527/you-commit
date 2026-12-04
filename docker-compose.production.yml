@@ -1,0 +1,12 @@
+services:
+  api:
+    image: "youcommit-api:${YOUCOMMIT_IMAGE_TAG:?请使用 scripts/deploy.sh 部署}"
+    build: ./server
+    env_file:
+      - "${YOUCOMMIT_ENV_FILE:?请指定生产环境文件}"
+    environment:
+      NODE_ENV: production
+      SERVER_PORT: "19728"
+    ports:
+      - "${YOUCOMMIT_HOST_PORT:-${SERVER_PORT:-19728}}:19728"
+    restart: unless-stopped

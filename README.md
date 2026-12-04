@@ -30,6 +30,10 @@
 - 在设置中搜索 `youcommit.blame.dateFormat`，选择 `date`（具体日期，默认）或 `relative`（相对时间）。用 `youcommit.blame.enabled` 可以单独关闭行尾提示。打开 VS Code 原生行尾 Blame 时，YouCommit 自动让位。
 - 两项功能均读取本地 Git 数据。未跟踪文件不显示行尾提示，二进制文件暂不支持历史文本 Diff。浅克隆只显示本地已有历史。
 
+### 生产后端部署
+
+将生产数据库连接和宿主机端口存放在根目录的 `.env.production`，在生产服务器的仓库根目录执行 `./scripts/deploy.sh`。脚本会在切换 API 容器之前自动迁移 PostgreSQL，并验证迁移账本、健康接口和无凭据请求。首次换库请按 [生产部署与恢复](doc/production-deploy.md) 核对备份及旧库数据迁移。
+
 ### 发布新版插件（维护者）
 
 每次发布都要先更新版本号，再构建和验证 VSIX，最后发布到插件市场。以下命令在项目根目录的 PowerShell 中执行。

@@ -15,3 +15,6 @@ docker-compose.yml
 **/*.map
 **/*.ts
 .gitignore
+.env.production*
+.deploy/**
+docker-compose.production.yml

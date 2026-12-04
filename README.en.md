@@ -32,6 +32,10 @@
 - Set `youcommit.blame.dateFormat` to `date` (the default, `YYYY-MM-DD`) or `relative`. Turn off the annotation with `youcommit.blame.enabled`. YouCommit yields to VS Code's built-in inline blame when it is enabled.
 - Both features use local Git history. Untracked files have no annotation, and binary file diffs are unavailable in the text diff editor.
 
+### Production API deployment
+
+On the server, save the database connection and host port in `.env.production` and run `./scripts/deploy.sh` from the repository root. Deployment applies PostgreSQL migrations, checks the migration ledger, and verifies the API after cutover. See the [production deployment and recovery guide](doc/production-deploy.md) when changing the database.
+
 ### Configuration
 
 A setup wizard appears automatically on first install. You can also run it manually:

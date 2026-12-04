@@ -163,6 +163,8 @@ cp .env.example .env
 ```ini
 SERVER_PORT=19728
 DATABASE_URL=postgresql://youcommit:password@localhost:5432/youcommit
+DB_SCHEMA=public
+DB_SYNCHRONIZE=false
 ```
 
 确保 PostgreSQL 中已创建对应数据库。当前 TypeORM 配置会自动建表。
@@ -193,3 +195,7 @@ yarn docker:up
 3. 提交代码：`git commit -m 'feat: add xxx'`。
 4. 推送分支：`git push origin feat/xxx`。
 5. 新建 Pull Request。
+
+## 生产部署测试
+
+运行 `yarn test test/deploy.test.ts` 验证部署顺序与恢复流程。在 `server/` 运行 `yarn build` 和 `node --test test/migrations.cjs` 验证迁移计划、账本校验和事务。Linux 使用 Bash，Windows 可通过 Git for Windows 运行脚本测试，或通过 `DEPLOY_TEST_BASH` 指定 Bash。生产环境配置见 [生产部署与恢复](doc/production-deploy.md)。
