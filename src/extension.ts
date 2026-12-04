@@ -3,6 +3,7 @@ import { ConfigManager, SecretManager } from './config';
 import { BuiltinService, onQuotaUpdate } from './services';
 import { generateMessage, openSettings, configureProvider } from './commands';
 import { getOutputChannel, log } from './utils';
+import { showBuiltinServiceError } from './utils/errors';
 import { registerGitHistory } from './gitHistory';
 
 const SHOP_URL = 'https://pay.ldxp.cn/shop/FRW82VJ7';
@@ -49,17 +50,15 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
 
     vscode.commands.registerCommand('youcommit.inputServiceKey', async () => {
-      const key = await vscode.window.showInputBox({
-        prompt: 'YouCommit: 输入购买的服务密钥（YC-开头）',
+      const input = await vscode.window.showInputBox({
+        prompt: 'YouCommit: 输入购买的服务密钥（YC- 开头）',
         placeHolder: 'YC-xxxxxxxxxxxx',
+        password: true,
         ignoreFocusOut: true,
+        validateInput: (value) => value.trim().startsWith('YC-') ? undefined : '密钥格式不正确，应以 YC- 开头。',
       });
+      const key = input?.trim();
       if (!key) return;
-
-      if (!key.startsWith('YC-')) {
-        vscode.window.showWarningMessage('YouCommit: 密钥格式不正确，应以 YC- 开头。');
-        return;
-      }
 
       try {
         const builtinService = new BuiltinService(configManager, secretManager);
@@ -70,9 +69,7 @@ export function activate(context: vscode.ExtensionContext): void {
         );
         updateStatusBar(configManager, quota.remaining);
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
-        const hint = msg.includes('fetch') ? '（请检查内置服务地址是否正确）' : '';
-        vscode.window.showErrorMessage(`❌ YouCommit: ${msg}${hint}`);
+        await showBuiltinServiceError(error);
       }
     }),
 
@@ -90,9 +87,7 @@ export function activate(context: vscode.ExtensionContext): void {
           `YouCommit: 剩余 ${quota.remaining} / ${quota.total} 次`,
         );
       } catch (error) {
-        vscode.window.showErrorMessage(
-          `YouCommit: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        await showBuiltinServiceError(error);
       }
     }),
 

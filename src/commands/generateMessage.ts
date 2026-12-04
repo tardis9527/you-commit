@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { ConfigManager, SecretManager } from '../config';
 import { AiService, BuiltinService, GitService, DiffProcessor, PromptBuilder } from '../services';
+import { BuiltinServiceError } from '../services/builtinServiceError';
 import type { StreamCallback } from '../types';
 import { parseBranch, log, handleAiError } from '../utils';
 
@@ -33,16 +34,7 @@ export async function generateMessage(
   if (isBuiltin) {
     const hasServiceKey = await secretManager.hasServiceKey();
     if (!hasServiceKey) {
-      const action = await vscode.window.showWarningMessage(
-        'YouCommit: 请先输入内置服务密钥。',
-        '输入密钥',
-        '购买额度',
-      );
-      if (action === '输入密钥') {
-        await vscode.commands.executeCommand('youcommit.inputServiceKey');
-      } else if (action === '购买额度') {
-        await vscode.commands.executeCommand('youcommit.buyQuota');
-      }
+      handleAiError(new BuiltinServiceError('NOT_CONFIGURED'));
       return;
     }
   } else {

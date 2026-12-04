@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import type { StreamCallback } from '../types';
-import { AiError } from '../types';
-import { ConfigManager, SecretManager } from '../config';
-import { log, logError } from '../utils';
+import type { ConfigManager, SecretManager } from '../config';
+import { log } from '../utils/logger';
+import { BuiltinServiceError } from './builtinServiceError';
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -34,35 +34,41 @@ export class BuiltinService {
   }
 
   async activate(key: string): Promise<QuotaInfo> {
-    const res = await fetch(`${this.serviceUrl}/api/activate`, {
+    return this.requestQuota('/api/activate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key, machineId: this.machineId }),
     });
-
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-      throw new Error(body.message || body.error || `激活失败 (${res.status})`);
-    }
-
-    return res.json() as Promise<QuotaInfo>;
   }
 
   async queryQuota(): Promise<QuotaInfo> {
     const key = await this.secretManager.getServiceKey();
     if (!key) {
-      throw new Error('未配置内置服务密钥');
+      throw new BuiltinServiceError('NOT_CONFIGURED');
     }
 
     const params = new URLSearchParams({ key, machineId: this.machineId });
-    const res = await fetch(`${this.serviceUrl}/api/quota?${params}`);
+    return this.requestQuota(`/api/quota?${params}`);
+  }
 
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-      throw new Error(body.message || body.error || `查询失败 (${res.status})`);
+  private async requestQuota(path: string, options?: RequestInit): Promise<QuotaInfo> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.serviceUrl}${path}`, options);
+    } catch {
+      throw new BuiltinServiceError('NETWORK_ERROR');
     }
 
-    return res.json() as Promise<QuotaInfo>;
+    const body: unknown = await response.json().catch(() => undefined);
+    if (!response.ok) {
+      throw BuiltinServiceError.fromResponse(body, response.status);
+    }
+    if (typeof body !== 'object' || body === null ||
+        !('remaining' in body) || typeof body.remaining !== 'number' ||
+        !('total' in body) || typeof body.total !== 'number') {
+      throw new BuiltinServiceError('PARSE_ERROR');
+    }
+    return { remaining: body.remaining, total: body.total };
   }
 
   async generateStream(
@@ -73,12 +79,12 @@ export class BuiltinService {
   ): Promise<void> {
     const key = await this.secretManager.getServiceKey();
     if (!key) {
-      callback.onError(new AiError('未配置内置服务密钥', 'NOT_CONFIGURED'));
+      callback.onError(new BuiltinServiceError('NOT_CONFIGURED'));
       return;
     }
 
     const url = `${this.serviceUrl}/api/generate`;
-    log(`Builtin service request: ${url}`);
+    log('Builtin service generation request');
 
     try {
       const controller = new AbortController();
@@ -97,34 +103,26 @@ export class BuiltinService {
           userPrompt,
         }),
         signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
+      }).finally(() => clearTimeout(timeoutId));
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { message?: string; error?: string };
-        throw this.mapError(response.status, body.message || body.error || '');
+        const body: unknown = await response.json().catch(() => undefined);
+        throw BuiltinServiceError.fromResponse(body, response.status);
       }
 
       if (!response.body) {
-        callback.onError(new AiError('响应体为空', 'EMPTY_RESPONSE'));
+        callback.onError(new BuiltinServiceError('EMPTY_RESPONSE'));
         return;
       }
 
       await this.parseSSEStream(response.body, callback);
     } catch (error) {
-      if (error instanceof AiError) {
+      if (error instanceof BuiltinServiceError) {
         callback.onError(error);
       } else if (error instanceof DOMException && error.name === 'AbortError') {
-        callback.onError(new AiError('请求超时或已取消', 'TIMEOUT'));
+        callback.onError(new BuiltinServiceError('TIMEOUT'));
       } else {
-        logError('Builtin service request failed', error);
-        callback.onError(
-          new AiError(
-            `服务请求失败: ${error instanceof Error ? error.message : String(error)}`,
-            'NETWORK_ERROR',
-          ),
-        );
+        callback.onError(new BuiltinServiceError('NETWORK_ERROR'));
       }
     }
   }
@@ -144,7 +142,7 @@ export class BuiltinService {
         if (!callbackSent) {
           callbackSent = true;
           if (fullText.length === 0) {
-            callback.onError(new AiError('AI 返回了空内容', 'EMPTY_RESPONSE'));
+            callback.onError(new BuiltinServiceError('EMPTY_RESPONSE'));
           } else {
             callback.onComplete(fullText);
           }
@@ -164,12 +162,10 @@ export class BuiltinService {
           }>;
         };
 
-        // 后端会把上游错误作为 SSE 事件转发，必须在这里显式透传，不能误报为空内容。
+        // 服务密钥在返回 SSE 之前校验，流中的错误来自生成阶段。
         if (parsed.error) {
           callbackSent = true;
-          const message =
-            typeof parsed.error === 'string' ? parsed.error : parsed.error.message || 'AI 服务返回错误';
-          callback.onError(new AiError(message, 'UNKNOWN'));
+          callback.onError(new BuiltinServiceError('UNKNOWN'));
           return true;
         }
 
@@ -224,23 +220,10 @@ export class BuiltinService {
     if (!callbackSent) {
       callbackSent = true;
       if (fullText.length === 0) {
-        callback.onError(new AiError('AI 返回了空内容', 'EMPTY_RESPONSE'));
+        callback.onError(new BuiltinServiceError('EMPTY_RESPONSE'));
       } else {
         callback.onComplete(fullText);
       }
-    }
-  }
-
-  private mapError(status: number, message: string): AiError {
-    switch (status) {
-      case 401:
-        return new AiError(message || '密钥无效', 'AUTH_ERROR', 401);
-      case 403:
-        return new AiError(message || '该密钥已绑定其他设备', 'KEY_BOUND', 403);
-      case 429:
-        return new AiError(message || '额度已用完，请购买新密钥', 'QUOTA_EXHAUSTED', 429);
-      default:
-        return new AiError(message || `服务请求失败 (${status})`, 'UNKNOWN', status);
     }
   }
 }

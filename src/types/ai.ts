@@ -40,4 +40,6 @@ export type AiErrorCode =
   | 'PARSE_ERROR'
   | 'QUOTA_EXHAUSTED'
   | 'KEY_BOUND'
+  | 'INVALID_SERVICE_KEY'
+  | 'SERVICE_ENDPOINT_NOT_FOUND'
   | 'UNKNOWN';

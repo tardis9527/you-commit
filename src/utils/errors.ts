@@ -1,8 +1,43 @@
 import * as vscode from 'vscode';
 import { AiError } from '../types';
+import { BuiltinServiceError } from '../services/builtinServiceError';
 import { logError } from './logger';
 
+const builtinServiceActions: Partial<Record<BuiltinServiceError['code'], readonly string[]>> = {
+  NOT_CONFIGURED: ['输入密钥', '购买额度'],
+  INVALID_SERVICE_KEY: ['重新输入密钥'],
+  QUOTA_EXHAUSTED: ['购买额度', '输入密钥'],
+};
+
+export async function showBuiltinServiceError(error: unknown): Promise<void> {
+  const failure = error instanceof BuiltinServiceError ? error : new BuiltinServiceError('UNKNOWN');
+  logError(`Builtin service [${failure.code}]`, failure);
+  const actions = [...(builtinServiceActions[failure.code] ?? []), '打开设置'];
+  const message = `YouCommit: ${failure.message}`;
+  const choice = failure.code === 'NOT_CONFIGURED' || failure.code === 'QUOTA_EXHAUSTED'
+    ? await vscode.window.showWarningMessage(message, ...actions)
+    : await vscode.window.showErrorMessage(message, ...actions);
+
+  switch (choice) {
+    case '输入密钥':
+    case '重新输入密钥':
+      await vscode.commands.executeCommand('youcommit.inputServiceKey');
+      break;
+    case '购买额度':
+      await vscode.commands.executeCommand('youcommit.buyQuota');
+      break;
+    case '打开设置':
+      await vscode.commands.executeCommand('youcommit.openSettings');
+      break;
+  }
+}
+
 export function handleAiError(error: unknown): void {
+  if (error instanceof BuiltinServiceError) {
+    void showBuiltinServiceError(error);
+    return;
+  }
+
   if (error instanceof AiError) {
     logError(`AI Error [${error.code}]`, error);
 
